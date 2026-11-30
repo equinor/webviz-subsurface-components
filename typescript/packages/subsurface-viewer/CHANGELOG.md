@@ -1,3 +1,13 @@
+## 2.3.17 (2026-11-30)
+
+### 🩹 Fixes
+
+- **subsurface-viewer:** defer sublayer update while MapLayer/Grid3DLayer rebuilds mesh ([#2914](https://github.com/equinor/webviz-subsurface-components/pull/2914))
+
+### ❤️ Thank You
+
+- Hans Kallekleiv @HansKallekleiv
+
 ## 2.3.16 (2026-11-25)
 
 ### 🩹 Fixes
