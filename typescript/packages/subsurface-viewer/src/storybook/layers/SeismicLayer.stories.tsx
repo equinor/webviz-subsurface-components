@@ -171,10 +171,17 @@ const TransparentSectionOverlap = ({
         () => [
             {
                 "@@type": "SeismicLayer",
+                "@@typedArraySupport": true,
                 id: "transparent-section-overlap",
                 ZIncreasingDownwards: false,
                 pickable: true,
-                cage: { visible: false },
+                cage: {
+                    origin: [-100, -100, 0],
+                    edgeU: [200, 0, 0],
+                    edgeV: [0, 200, 0],
+                    edgeW: [0, 0, 1],
+                    visible: false,
+                },
                 colormap: new Uint8Array([0, 0, 255, 255, 0, 0]),
                 colormapSetup: {
                     valueRange: [0, 1],
