@@ -1,7 +1,7 @@
 import React from "react";
 
 import type { Meta, StoryObj } from "@storybook/react-webpack5";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 
 import { View } from "@deck.gl/core";
 
@@ -153,6 +153,142 @@ export const SeismicSections: StoryObj<typeof SubsurfaceViewerPropsInjector> = {
             ...defaultStoryParameters.docs,
             description: {
                 story: "Display the cage of seismic.",
+            },
+        },
+    },
+};
+
+const TransparentSectionOverlap = ({
+    showUndefined = false,
+}: {
+    showUndefined?: boolean;
+}) => {
+    const [event, setEvent] = React.useState<MapMouseEvent>({
+        type: "hover",
+        infos: [],
+    });
+    const layers = React.useMemo(
+        () => [
+            {
+                "@@type": "SeismicLayer",
+                id: "transparent-section-overlap",
+                ZIncreasingDownwards: false,
+                pickable: true,
+                cage: { visible: false },
+                colormap: new Uint8Array([0, 0, 255, 255, 0, 0]),
+                colormapSetup: {
+                    valueRange: [0, 1],
+                    undefinedValue: -999,
+                    undefinedColor: [0, 255, 0, showUndefined ? 255 : 0],
+                    smooth: false,
+                },
+                // Draw the invisible near section first: it must not write depth
+                // or stop picking from reaching the section behind it.
+                seismicFences: [
+                    { z: 1, value: -999 },
+                    { z: 0, value: 0.75 },
+                ].map(({ z, value }) => ({
+                    topology: "triangle-strip",
+                    vertices: new Float32Array([
+                        -100,
+                        -100,
+                        z,
+                        100,
+                        -100,
+                        z,
+                        -100,
+                        100,
+                        z,
+                        100,
+                        100,
+                        z,
+                    ]),
+                    vertexIndices: {
+                        value: new Uint32Array([0, 1, 2, 3]),
+                        size: 4,
+                    },
+                    texCoords: new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]),
+                    valueMap: {
+                        width: 1,
+                        height: 1,
+                        values: new Float32Array([value]),
+                    },
+                })),
+            },
+        ],
+        [showUndefined]
+    );
+    return (
+        <SubsurfaceViewer
+            id="transparent-section-overlap"
+            layers={layers}
+            views={default3DViews}
+            showReadout={false}
+            pickingDepth={1}
+            onMouseEvent={setEvent}
+        >
+            {/* @ts-expect-error Deck.gl View children are not included in SubsurfaceViewer's child type. */}
+            <View id="view_1">
+                <InfoCard pickInfos={event.infos} />
+            </View>
+        </SubsurfaceViewer>
+    );
+};
+
+export const TransparentSectionsDoNotOcclude: StoryObj<
+    typeof TransparentSectionOverlap
+> = {
+    render: () => <TransparentSectionOverlap />,
+    play: async ({ canvasElement }) => {
+        const canvas = canvasElement.querySelector("canvas");
+        if (!canvas) {
+            throw new Error("Deck.gl canvas not found");
+        }
+        await waitFor(
+            async () => {
+                const bounds = canvas.getBoundingClientRect();
+                await userEvent.pointer({
+                    target: canvas,
+                    coords: {
+                        clientX: bounds.left + bounds.width / 2,
+                        clientY: bounds.top + bounds.height / 2,
+                    },
+                });
+                const rows = Array.from(
+                    canvasElement.querySelectorAll(
+                        'table[aria-label="properties"] tr'
+                    )
+                );
+                const propertyRow = rows.find((row) =>
+                    row.querySelector("td")?.textContent?.includes("Property")
+                );
+                const value = Number.parseFloat(
+                    propertyRow?.querySelectorAll("td")[1]?.textContent ?? ""
+                );
+                expect(value).toBeCloseTo(0.75, 2);
+            },
+            { timeout: 10000 }
+        );
+    },
+    parameters: {
+        docs: {
+            ...defaultStoryParameters.docs,
+            description: {
+                story: "The rear section must remain visible and pickable through a fully transparent undefined section.",
+            },
+        },
+    },
+};
+
+export const OpaqueUndefinedSectionOverlap: StoryObj<
+    typeof TransparentSectionOverlap
+> = {
+    render: () => <TransparentSectionOverlap showUndefined />,
+    parameters: {
+        docs: {
+            ...defaultStoryParameters.docs,
+            description: {
+                story: "Showing undefined values keeps the near section opaque green, covering the rear section.",
             },
         },
     },
