@@ -194,38 +194,44 @@ const SectionOverlap = ({
                     smooth: false,
                 },
                 material: false,
-                // Draw the invisible near section first: it must not write depth
-                // or stop picking from reaching the section behind it.
+                // Keep the invisible foreground first to test depth occlusion.
+                // Partial transparency needs back-to-front drawing for this fixed camera.
                 seismicFences: [
                     { z: 20, value: singleCategory ? 0 : -999, offset: 50 },
                     { z: 0, value: singleCategory ? 0 : 0.75, offset: 0 },
-                ].map(({ z, value, offset }) => ({
-                    topology: "triangle-strip",
-                    vertices: new Float32Array([
-                        -100 + offset,
-                        -100,
-                        z,
-                        100 + offset,
-                        -100,
-                        z,
-                        -100 + offset,
-                        100,
-                        z,
-                        100 + offset,
-                        100,
-                        z,
-                    ]),
-                    vertexIndices: {
-                        value: new Uint32Array([0, 1, 2, 3]),
-                        size: 4,
-                    },
-                    texCoords: new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]),
-                    valueMap: {
-                        width: 1,
-                        height: 1,
-                        values: new Float32Array([value]),
-                    },
-                })),
+                ]
+                    .sort((a, b) =>
+                        undefinedAlpha > 0 && undefinedAlpha < 255
+                            ? a.z - b.z
+                            : b.z - a.z
+                    )
+                    .map(({ z, value, offset }) => ({
+                        topology: "triangle-strip",
+                        vertices: new Float32Array([
+                            -100 + offset,
+                            -100,
+                            z,
+                            100 + offset,
+                            -100,
+                            z,
+                            -100 + offset,
+                            100,
+                            z,
+                            100 + offset,
+                            100,
+                            z,
+                        ]),
+                        vertexIndices: {
+                            value: new Uint32Array([0, 1, 2, 3]),
+                            size: 4,
+                        },
+                        texCoords: new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]),
+                        valueMap: {
+                            width: 1,
+                            height: 1,
+                            values: new Float32Array([value]),
+                        },
+                    })),
             },
         ],
         [undefinedAlpha, singleCategory]
@@ -331,7 +337,7 @@ export const SemiTransparentUndefinedSectionOverlap: StoryObj<
         docs: {
             ...defaultStoryParameters.docs,
             description: {
-                story: "The offset foreground section is semi-transparent green, not discarded. Compare its overlap with the uncovered red rear section.",
+                story: "The offset foreground section is semi-transparent green, not discarded. The red rear section is drawn first so the overlap mixes red and green. This order is correct for the fixed camera, not automatic transparency sorting when orbiting.",
             },
         },
     },
