@@ -267,21 +267,29 @@ export class GpglValueMappedSurfaceLayer extends Layer<GpglValueMappedSurfaceLay
         device: Device,
         colormap: ColormapProps | undefined
     ): Texture {
+        const colors = getColormapColorArray(
+            this._consolidateColormap(colormap)
+        );
+        const filter =
+            colormap instanceof Uint8Array ||
+            this.props.colormapSetup?.smooth === false
+                ? "nearest"
+                : "linear";
         const textureProps: TextureProps = {
             sampler: {
                 addressModeU: "clamp-to-edge",
                 addressModeV: "clamp-to-edge",
-                minFilter: "linear",
-                magFilter: "linear",
+                minFilter: filter,
+                magFilter: filter,
             },
-            width: 256,
+            width: colors.length / 3,
             height: 1,
             format: "rgb8unorm-webgl",
         };
 
         return device.createTexture({
             ...textureProps,
-            data: getColormapColorArray(this._consolidateColormap(colormap)),
+            data: colors,
         });
     }
 
