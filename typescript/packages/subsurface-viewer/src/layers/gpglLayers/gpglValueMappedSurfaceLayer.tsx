@@ -271,7 +271,7 @@ export class GpglValueMappedSurfaceLayer extends Layer<GpglValueMappedSurfaceLay
             this._consolidateColormap(colormap)
         );
         const filter =
-            colormap instanceof Uint8Array &&
+            colormap instanceof Uint8Array ||
             this.props.colormapSetup?.smooth === false
                 ? "nearest"
                 : "linear";
