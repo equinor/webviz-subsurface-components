@@ -158,10 +158,12 @@ export const SeismicSections: StoryObj<typeof SubsurfaceViewerPropsInjector> = {
     },
 };
 
-const TransparentSectionOverlap = ({
-    showUndefined = false,
+const SectionOverlap = ({
+    undefinedAlpha = 0,
+    singleCategory = false,
 }: {
-    showUndefined?: boolean;
+    undefinedAlpha?: number;
+    singleCategory?: boolean;
 }) => {
     const [event, setEvent] = React.useState<MapMouseEvent>({
         type: "hover",
@@ -179,34 +181,37 @@ const TransparentSectionOverlap = ({
                     origin: [-100, -100, 0],
                     edgeU: [200, 0, 0],
                     edgeV: [0, 200, 0],
-                    edgeW: [0, 0, 1],
+                    edgeW: [0, 0, 20],
                     visible: false,
                 },
-                colormap: new Uint8Array([0, 0, 255, 255, 0, 0]),
+                colormap: new Uint8Array(
+                    singleCategory ? [255, 0, 0] : [0, 0, 255, 255, 0, 0]
+                ),
                 colormapSetup: {
-                    valueRange: [0, 1],
+                    valueRange: singleCategory ? [0, 0] : [0, 1],
                     undefinedValue: -999,
-                    undefinedColor: [0, 255, 0, showUndefined ? 255 : 0],
+                    undefinedColor: [0, 255, 0, undefinedAlpha],
                     smooth: false,
                 },
+                material: false,
                 // Draw the invisible near section first: it must not write depth
                 // or stop picking from reaching the section behind it.
                 seismicFences: [
-                    { z: 1, value: -999 },
-                    { z: 0, value: 0.75 },
-                ].map(({ z, value }) => ({
+                    { z: 20, value: singleCategory ? 0 : -999, offset: 50 },
+                    { z: 0, value: singleCategory ? 0 : 0.75, offset: 0 },
+                ].map(({ z, value, offset }) => ({
                     topology: "triangle-strip",
                     vertices: new Float32Array([
-                        -100,
-                        -100,
-                        z,
-                        100,
+                        -100 + offset,
                         -100,
                         z,
+                        100 + offset,
                         -100,
+                        z,
+                        -100 + offset,
                         100,
                         z,
-                        100,
+                        100 + offset,
                         100,
                         z,
                     ]),
@@ -223,13 +228,19 @@ const TransparentSectionOverlap = ({
                 })),
             },
         ],
-        [showUndefined]
+        [undefinedAlpha, singleCategory]
     );
     return (
         <SubsurfaceViewer
             id="transparent-section-overlap"
             layers={layers}
             views={default3DViews}
+            cameraPosition={{
+                rotationOrbit: 0,
+                rotationX: 90,
+                target: undefined,
+                zoom: [-125, -125, 0, 175, 125, 20],
+            }}
             showReadout={false}
             pickingDepth={1}
             onMouseEvent={setEvent}
@@ -242,11 +253,12 @@ const TransparentSectionOverlap = ({
     );
 };
 
-export const TransparentSectionsDoNotOcclude: StoryObj<
-    typeof TransparentSectionOverlap
-> = {
-    render: () => <TransparentSectionOverlap />,
-    play: async ({ canvasElement }) => {
+const expectSectionReadout =
+    (
+        expectedValue: number,
+        propertyName = "Property"
+    ): NonNullable<StoryObj["play"]> =>
+    async ({ canvasElement }) => {
         const canvas = canvasElement.querySelector("canvas");
         if (!canvas) {
             throw new Error("Deck.gl canvas not found");
@@ -266,36 +278,74 @@ export const TransparentSectionsDoNotOcclude: StoryObj<
                         'table[aria-label="properties"] tr'
                     )
                 );
-                const propertyRow = rows.find((row) =>
-                    row.querySelector("td")?.textContent?.includes("Property")
+                const propertyRow = rows.find(
+                    (row) =>
+                        row.querySelector("td")?.textContent?.trim() ===
+                        propertyName
                 );
                 const value = Number.parseFloat(
                     propertyRow?.querySelectorAll("td")[1]?.textContent ?? ""
                 );
-                expect(value).toBeCloseTo(0.75, 2);
+                expect(value).toBeCloseTo(expectedValue, 2);
             },
             { timeout: 10000 }
         );
-    },
-    parameters: {
-        docs: {
-            ...defaultStoryParameters.docs,
-            description: {
-                story: "The rear section must remain visible and pickable through a fully transparent undefined section.",
+    };
+
+export const TransparentSectionsDoNotOcclude: StoryObj<typeof SectionOverlap> =
+    {
+        tags: ["rendering-regression"],
+        render: () => <SectionOverlap />,
+        play: expectSectionReadout(0.75),
+        parameters: {
+            docs: {
+                ...defaultStoryParameters.docs,
+                description: {
+                    story: "The rear section must remain visible and pickable through a fully transparent undefined section.",
+                },
             },
         },
-    },
-};
+    };
 
-export const OpaqueUndefinedSectionOverlap: StoryObj<
-    typeof TransparentSectionOverlap
-> = {
-    render: () => <TransparentSectionOverlap showUndefined />,
+export const OpaqueUndefinedSectionOverlap: StoryObj<typeof SectionOverlap> = {
+    tags: ["rendering-regression"],
+    render: () => <SectionOverlap undefinedAlpha={255} />,
+    play: expectSectionReadout(20, "Depth"),
     parameters: {
         docs: {
             ...defaultStoryParameters.docs,
             description: {
                 story: "Showing undefined values keeps the near section opaque green, covering the rear section.",
+            },
+        },
+    },
+};
+
+export const SemiTransparentUndefinedSectionOverlap: StoryObj<
+    typeof SectionOverlap
+> = {
+    tags: ["rendering-regression"],
+    render: () => <SectionOverlap undefinedAlpha={128} />,
+    play: expectSectionReadout(20, "Depth"),
+    parameters: {
+        docs: {
+            ...defaultStoryParameters.docs,
+            description: {
+                story: "The offset foreground section is semi-transparent green, not discarded. Compare its overlap with the uncovered red rear section.",
+            },
+        },
+    },
+};
+
+export const SingleCategorySection: StoryObj<typeof SectionOverlap> = {
+    tags: ["rendering-regression"],
+    render: () => <SectionOverlap singleCategory />,
+    play: expectSectionReadout(0),
+    parameters: {
+        docs: {
+            ...defaultStoryParameters.docs,
+            description: {
+                story: "A one-entry categorical palette has valueRange [0, 0]. Both sections must render red and remain pickable without dividing by zero.",
             },
         },
     },

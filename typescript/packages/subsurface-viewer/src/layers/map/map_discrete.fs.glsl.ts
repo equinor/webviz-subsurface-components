@@ -53,6 +53,9 @@ void main(void) {
    vec4 color = vColor;
    // compute color
    color = valueColor(property);
+   if (color.a * vColor.a == 0.0) {
+      discard;
+   }
 
    bool is_contours = map.contourReferencePoint != -1.0 && map.contourInterval != -1.0;
    if (is_contours) {

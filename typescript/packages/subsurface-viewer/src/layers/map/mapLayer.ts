@@ -285,6 +285,7 @@ export interface MapLayerProps extends ExtendedLayerProps {
      * Given as array of three  (r,g,b)or four values (r,g,b, a) e.g: [255, 0, 0] or [255, 0, 0, 255].
      * If not set or set to true, it will clamp to color map min and max values.
      * If set to false the clamp color will be completely transparent.
+     * Fully transparent cells neither occlude nor intercept picking of layers behind them.
      */
     colorMapClampColor: Color | undefined | boolean;
 
