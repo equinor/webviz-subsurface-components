@@ -1,3 +1,14 @@
+## 2.3.18 (2026-12-04)
+
+### 🩹 Fixes
+
+- **subsurface-viewer:** handle transparent texels and categorical palettes ([#2915](https://github.com/equinor/webviz-subsurface-components/pull/2915))
+
+### ❤️ Thank You
+
+- Cedric Lion
+- Copilot @Copilot
+
 ## 2.3.17 (2026-11-30)
 
 ### 🩹 Fixes
