@@ -1,3 +1,9 @@
+## 3.0.17 (2026-12-07)
+
+### 🧱 Updated Dependencies
+
+- Updated wsc-common to 2.0.15
+
 ## 3.0.16 (2026-11-25)
 
 ### 🧱 Updated Dependencies

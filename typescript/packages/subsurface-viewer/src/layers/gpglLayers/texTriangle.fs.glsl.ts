@@ -23,7 +23,8 @@ float normalizeValue(float value) {
    if(isNanValue(value + triangles.pickRange[0])) {
       return value;
    }
-   return (value - triangles.colormapRange[0]) / (triangles.colormapRange[1] - triangles.colormapRange[0]);
+   float range = triangles.colormapRange[1] - triangles.colormapRange[0];
+   return range == 0.0 ? 0.5 : (value - triangles.colormapRange[0]) / range;
 }
 
 float normalizePickValue(float value) {
@@ -51,10 +52,15 @@ vec4 valueColor(float value) {
 }
 
 void main(void) {
+   float value = texture(valueTexture, vTexCoords).r;
+   vec4 colormapColor = valueColor(value);
+   // Invisible texels must not occlude other sections, including during picking.
+   if (colormapColor.a * vColor.a == 0.0) {
+      discard;
+   }
 
    //Picking pass.
    if (picking.isActive > 0.5 && !(picking.isAttribute > 0.5)) {
-      float value = texture(valueTexture, vTexCoords).r;
       float normalizedValue = normalizePickValue(value);
       fragColor = encodeNormalizedValueWithNaNToRGB(normalizedValue);
       return;
@@ -70,11 +76,6 @@ void main(void) {
    
    // Use two sided phong lighting. This has no effect if "material" property is not set.
    vec3 lightColor = lighting_getLightColor(color.rgb, cameraPosition, vPosition.xyz, normal);
-
-   // get value from texture
-   float value = texture(valueTexture, vTexCoords).r;
-   // compute color
-   vec4 colormapColor = valueColor(value);
 
    // multiply by colormap color and apply alpha
    fragColor = vec4(lightColor * colormapColor.rgb, colormapColor.a * vColor.a);
