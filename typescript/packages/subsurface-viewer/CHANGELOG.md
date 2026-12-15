@@ -1,3 +1,40 @@
+## 2.3.19 (2026-12-07)
+
+### 🧱 Updated Dependencies
+
+- Updated wsc-common to 2.0.15
+
+## 2.3.18 (2026-12-04)
+
+### 🩹 Fixes
+
+- **subsurface-viewer:** handle transparent texels and categorical palettes ([#2915](https://github.com/equinor/webviz-subsurface-components/pull/2915))
+
+### ❤️ Thank You
+
+- Cedric Lion
+- Copilot @Copilot
+
+## 2.3.17 (2026-11-30)
+
+### 🩹 Fixes
+
+- **subsurface-viewer:** defer sublayer update while MapLayer/Grid3DLayer rebuilds mesh ([#2914](https://github.com/equinor/webviz-subsurface-components/pull/2914))
+
+### ❤️ Thank You
+
+- Hans Kallekleiv @HansKallekleiv
+
+## 2.3.16 (2026-11-25)
+
+### 🩹 Fixes
+
+- bump merge-refs from 1.3.0 to 2.0.1 in /typescript ([#2911](https://github.com/equinor/webviz-subsurface-components/pull/2911))
+
+### 🧱 Updated Dependencies
+
+- Updated wsc-common to 2.0.14
+
 ## 2.3.15 (2026-11-18)
 
 ### 🩹 Fixes
