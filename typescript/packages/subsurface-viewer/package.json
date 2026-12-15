@@ -1,6 +1,6 @@
 {
   "name": "@webviz/subsurface-viewer",
-  "version": "2.3.19",
+  "version": "2.3.20",
   "publishConfig": {
     "access": "public"
   },

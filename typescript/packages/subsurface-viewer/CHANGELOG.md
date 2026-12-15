@@ -1,3 +1,14 @@
+## 2.3.20 (2026-12-15)
+
+### 🩹 Fixes
+
+- correct pie chart RGBA attribute layout ([#2912](https://github.com/equinor/webviz-subsurface-components/pull/2912))
+
+### ❤️ Thank You
+
+- Amund Stensrud Normann @amundsno
+- tof.winkler @w1nklr
+
 ## 2.3.19 (2026-12-07)
 
 ### 🧱 Updated Dependencies
