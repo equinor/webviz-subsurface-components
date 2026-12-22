@@ -356,30 +356,30 @@ export class GpglValueMappedSurfaceLayer extends Layer<GpglValueMappedSurfaceLay
         // Collect promises for all valueMappedTriangles
         const triangleModelPromises =
             this.props.valueMappedTriangles?.map(async (texturedTrgs, i) => {
+                const positions = await loadDataArray(
+                    texturedTrgs.vertices,
+                    Float32Array
+                );
+                const vertexCount = (positions?.length ?? 0) / 3;
+                // luma.gl >= 9.4 interleaves all geometry attributes into a single
+                // buffer sized by the shortest attribute: missing optional attributes
+                // must be zero-filled, otherwise the vertex buffer ends up empty.
+                const normals = await loadOptionalAttribute(
+                    texturedTrgs.normals,
+                    vertexCount,
+                    3
+                );
+                const texCoords = await loadOptionalAttribute(
+                    texturedTrgs.texCoords,
+                    vertexCount,
+                    2
+                );
                 const trglGeometry: GeometryProps = {
                     topology: texturedTrgs.topology,
                     attributes: {
-                        positions: {
-                            value: await loadDataArray(
-                                texturedTrgs.vertices,
-                                Float32Array
-                            ),
-                            size: 3,
-                        },
-                        normals: {
-                            value: await loadDataArray(
-                                texturedTrgs.normals ?? [],
-                                Float32Array
-                            ),
-                            size: 3,
-                        },
-                        texCoords: {
-                            value: await loadDataArray(
-                                texturedTrgs.texCoords ?? [],
-                                Float32Array
-                            ),
-                            size: 2,
-                        },
+                        positions: { value: positions, size: 3 },
+                        normals: { value: normals, size: 3 },
+                        texCoords: { value: texCoords, size: 2 },
                     },
                     vertexCount: texturedTrgs.vertexIndices.size,
                     indices: {
@@ -794,6 +794,28 @@ const texTrianglesUniforms = {
 } as const satisfies ShaderModule<LayerProps, TexTriangleUniformsType>;
 
 // Helper functions
+
+/**
+ * Loads an optional per-vertex attribute, falling back to a zero-filled array
+ * when the attribute is missing or empty.
+ *
+ * Required since luma.gl 9.4 interleaves all attributes into one buffer whose
+ * vertex count is the minimum over all attributes.
+ *
+ * @param data Optional attribute data (array, typed array or URL).
+ * @param vertexCount Number of vertices of the geometry.
+ * @param size Number of components per vertex.
+ * @returns The loaded attribute, or a zero-filled array of `vertexCount * size` elements.
+ */
+async function loadOptionalAttribute(
+    data: TypedFloatArray | number[] | undefined,
+    vertexCount: number,
+    size: number
+): Promise<Float32Array> {
+    const values = data ? await loadDataArray(data, Float32Array) : undefined;
+    return values?.length ? values : new Float32Array(vertexCount * size);
+}
+
 function meshTopology(
     topology: ValueMappedTriangleProps["topology"]
 ): "line-list" | "line-strip" {
