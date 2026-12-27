@@ -30,7 +30,7 @@
   "license": "MPL-2.0",
   "dependencies": {
     "@emerson-eps/color-tables": "^1.1.0",
-    "ajv": "^8.18.0"
+    "ajv": "^8.21.0"
   },
   "peerDependencies": {
     "@deck.gl/core": "~9.3.2",
